@@ -39,6 +39,12 @@
 
 So you keep data in the database but hide it from normal reads and turn deletes into updates.
 
+On paranoid model reads, to-many relations requested through either `select` or
+`include` are filtered before ordering and pagination (`cursor`, `skip`, `take`).
+This also applies to nested selection trees, including lists reached through a
+non-paranoid relation. An explicit paranoid-field filter on a selected list is
+preserved, so callers can still request deleted rows intentionally.
+
 ## Prerequisites
 
 - Node.js 18+

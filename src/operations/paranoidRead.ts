@@ -1,6 +1,7 @@
 import { MetadataModel, ModelInclude, SoftDeleteContext } from '../types';
 import { deepSoftDelete } from '../utils/deepSoftDelete';
 import { augmentOptionalRelationSelects, hideDeletedOptionalRelations } from '../utils/hideDeletedOptionalRelations';
+import { filterSelectedRelations } from '../utils/filterSelectedRelations';
 
 type ReadArgs = {
   where?: any;
@@ -19,6 +20,8 @@ export async function executeParanoidRead<TArgs extends ReadArgs, TResult>(
   const { where, include } = deepSoftDelete(dataModel, newArgs.where, newArgs.include, ctx);
   newArgs.where = where;
   if (include) newArgs.include = include;
+  newArgs.include = filterSelectedRelations(dataModel, newArgs.include, ctx);
+  newArgs.select = filterSelectedRelations(dataModel, newArgs.select, ctx);
   augmentOptionalRelationSelects(dataModel, newArgs.include as ModelInclude | null | undefined, ctx);
   augmentOptionalRelationSelects(dataModel, newArgs.select as ModelInclude | null | undefined, ctx);
 
