@@ -5,6 +5,19 @@ const { join, dirname, basename, extname } = require('node:path');
 
 const { generatorHandler } = require('@prisma/generator-helper');
 
+function buildTsFile(data) {
+  const contents = [];
+  contents.push(`import type { Prisma } from '@prisma/client';`);
+  contents.push(
+    `type Model = { name: string; fields: Prisma.DMMF.Field[], uniqueIndexes: { name: string | null; fields: string[] }[] };`,
+  );
+  contents.push(`const models = ${JSON.stringify(data, null, 2)} as const satisfies Model[];\n`);
+  contents.push(`const metadata = { models };\n`);
+  contents.push(`export type MetadataModels = typeof models;\n`);
+  contents.push(`export default metadata;`);
+  return contents;
+}
+
 const VALID_EXTENSIONS = ['.ts', '.js'];
 generatorHandler({
   onManifest() {
@@ -34,15 +47,7 @@ generatorHandler({
 
     switch (extension) {
       case '.ts': {
-        const contents = [];
-        contents.push(`import type { Prisma } from '@prisma/client';`);
-        contents.push(
-          `type Model = { name: string; fields: Prisma.DMMF.Field[], uniqueIndexes: { name: string | null; fields: string[] }[] };`,
-        );
-        contents.push(`const models = ${JSON.stringify(data, null, 2)} as const satisfies Model[];\n`);
-        contents.push(`const metadata = { models };\n`);
-        contents.push(`export type MetadataModels = typeof models;\n`);
-        contents.push(`export default metadata;`);
+        const contents = buildTsFile(data);
         writeFileSync(outputFile, contents.join('\n'), 'utf8');
         break;
       }
@@ -51,16 +56,13 @@ generatorHandler({
           const content = `module.exports = { models: ${JSON.stringify(data, null, 2)}};`;
           writeFileSync(outputFile, content);
         }
+        {
+          const contents = buildTsFile(data);
+          writeFileSync(join(pathDir, pathFile.replace(extension, '.d.ts')), contents.join('\n'));
+        }
         break;
       default:
         throw new Error('Invalid output file extension for metadata generator');
-    }
-    {
-      const contents = [];
-      contents.push(`declare type MetadataModels = ${JSON.stringify(data, null, 2)};`);
-      contents.push(`declare const metadata: { models: MetadataModels };`);
-      const declaration = `export default metadata;`;
-      writeFileSync(join(pathDir, pathFile.replace(extension, '.d.ts')), contents.join('\n'));
     }
   },
 });
